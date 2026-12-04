@@ -5,40 +5,9 @@ open OMA.S_mo_408210
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_408210.main) := by
   classical
   intro h
-  let G := Multiplicative ℤ
-  let W := ℕ →₀ ℂ
-  let H : Subgroup G := ⊤
-  let K : Subgroup G := ⊥
-  let σ := Representation.trivial ℂ H W
-  let B : Module.Basis ℕ ℂ W := Finsupp.basisSingleOne
-  let S := fixed H K 1 σ
-  have hall (w : W) : w ∈ S := by
-    intro a
-    rfl
-  let e : S ≃ₗ[ℂ] W := LinearEquiv.ofBijective S.subtype ⟨Subtype.val_injective, fun w => ⟨⟨w, hall w⟩, rfl⟩⟩
-  let b := B.map e.symm
-  have hc : IsCompact (K : Set G) := by simp [K]
-  have ht := h G W H K (by simp [H]) (isOpen_discrete _) hc σ (fun _ => isOpen_discrete _) ⟨ℕ, inferInstance, ⟨B⟩⟩ 1 ℕ b
-  let f := b.constr ℂ (fun _ => (1 : ℂ))
-  have hf : f ∈ Submodule.span ℂ (Set.range b.coord) := ht.symm ▸ Submodule.mem_top
-  have fin (u : Module.Dual ℂ S) (hu : u ∈ Submodule.span ℂ (Set.range b.coord)) : {i | u (b i) ≠ 0}.Finite := by
-    induction hu using Submodule.span_induction with
-    | mem u hu =>
-      obtain ⟨j,rfl⟩ := hu
-      apply (Set.finite_singleton j).subset
-      intro i hi
-      by_contra hn
-      exact hi (by simp [Module.Basis.coord_apply, Ne.symm (show i ≠ j from hn)])
-    | zero => simp
-    | add u v _ _ hu hv =>
-      apply (hu.union hv).subset
-      intro i hi
-      by_contra! hn
-      exact hi (by simp_all)
-    | smul a u _ hu =>
-      apply hu.subset
-      intro i hi
-      contrapose! hi
-      simp_all
-  apply (Set.infinite_univ (α := ℕ))
-  simpa [f] using fin f hf
+  let b := (Finsupp.basisSingleOne (R := ℂ) (ι := ℕ)).map (LinearEquiv.ofTop (fixed (⊤ : Subgroup (Multiplicative ℤ)) ⊥ 1 (Representation.trivial ℂ _ _)) (eq_top_iff.2 fun w _ a => rfl)).symm
+  have := h _ _ ⊤ ⊥ (by simp) (isOpen_discrete _) (by simp) _ (fun _ => isOpen_discrete _) ⟨ℕ, inferInstance, ⟨Finsupp.basisSingleOne⟩⟩ 1 ℕ b
+  obtain ⟨m, hm⟩ : b.constr ℂ (fun _ => (1 : ℂ)) ∈ LinearMap.range b.toDual := by
+    rw [LinearMap.range_eq_map, ← b.span_eq, Submodule.map_span, ← Set.range_comp]
+    simp [Function.comp_def, b.coe_toDual_self, this]
+  exact Set.infinite_univ ((b.repr m).support.finite_toSet.subset fun i _ => by simp [← b.toDual_apply_left, hm])
